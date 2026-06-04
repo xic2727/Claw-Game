@@ -61,7 +61,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   connect: () => {
     if (get().socket) return;
-    const socketUrl = window.location.origin;
+    const isGitHubPages = window.location.hostname.endsWith('github.io');
+    const socketUrl = isGitHubPages 
+      ? 'https://ais-pre-bxool53ropjkvc2mx4jnqs-426966536235.asia-northeast1.run.app' 
+      : ((import.meta as any).env?.VITE_BACKEND_URL || window.location.origin);
     const socket = io(socketUrl);
 
     socket.on('connect', () => {
