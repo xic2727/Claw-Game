@@ -169,6 +169,10 @@ export const useGameStore = create<GameState>((set, get) => ({
           }
         }
         
+        if (playerId === get().myId) {
+          window.dispatchEvent(new CustomEvent('prize_captured_confetti', { detail: { prizeId } }));
+        }
+        
         const filteredPrizes = (state.prizesByMachine[machineId] || []).filter(p => p.id !== prizeId);
         const nextPrizesByMachine = { ...state.prizesByMachine, [machineId]: filteredPrizes };
         

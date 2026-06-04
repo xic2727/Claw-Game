@@ -8,6 +8,7 @@ import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore, prizeRefs } from '../store';
+import { sounds } from '../utils/audio';
 
 export const Claw = ({ isLocal }: { isLocal: boolean }) => {
   const clawState = useGameStore(state => state.clawState);
@@ -45,25 +46,27 @@ export const Claw = ({ isLocal }: { isLocal: boolean }) => {
   useEffect(() => {
     if (!isLocal) return;
     const down = (e: KeyboardEvent) => {
-      if(e.key === 'w' || e.key === 'ArrowUp') keys.current.w = true;
-      if(e.key === 's' || e.key === 'ArrowDown') keys.current.s = true;
-      if(e.key === 'a' || e.key === 'ArrowLeft') keys.current.a = true;
-      if(e.key === 'd' || e.key === 'ArrowRight') keys.current.d = true;
+      if(e.key === 'ArrowUp') keys.current.w = true;
+      if(e.key === 'ArrowDown') keys.current.s = true;
+      if(e.key === 'ArrowLeft') keys.current.a = true;
+      if(e.key === 'ArrowRight') keys.current.d = true;
       if(e.key === ' ') {
          if (localState.current.state === 'idle') {
            localState.current.state = 'dropping';
            localState.current.shouldDropActive = false;
-           localState.current.skipGrabThisTurn = Math.random() < 0.10;
+           const isKidsMode = localStorage.getItem('kids_mode') === 'true';
+           localState.current.skipGrabThisTurn = isKidsMode ? false : (Math.random() < 0.10);
            localState.current.alreadyGrabbingChecked = false;
            updateClaw({ state: 'dropping' });
+           sounds.playGrab();
          }
       }
     };
     const up = (e: KeyboardEvent) => {
-      if(e.key === 'w' || e.key === 'ArrowUp') keys.current.w = false;
-      if(e.key === 's' || e.key === 'ArrowDown') keys.current.s = false;
-      if(e.key === 'a' || e.key === 'ArrowLeft') keys.current.a = false;
-      if(e.key === 'd' || e.key === 'ArrowRight') keys.current.d = false;
+      if(e.key === 'ArrowUp') keys.current.w = false;
+      if(e.key === 'ArrowDown') keys.current.s = false;
+      if(e.key === 'ArrowLeft') keys.current.a = false;
+      if(e.key === 'ArrowRight') keys.current.d = false;
       
       // Ensure final position is sent when keys are released
       if (!keys.current.w && !keys.current.s && !keys.current.a && !keys.current.d) {
@@ -77,9 +80,11 @@ export const Claw = ({ isLocal }: { isLocal: boolean }) => {
       if (localState.current.state === 'idle') {
         localState.current.state = 'dropping';
         localState.current.shouldDropActive = false;
-        localState.current.skipGrabThisTurn = Math.random() < 0.10;
+        const isKidsMode = localStorage.getItem('kids_mode') === 'true';
+        localState.current.skipGrabThisTurn = isKidsMode ? false : (Math.random() < 0.10);
         localState.current.alreadyGrabbingChecked = false;
         updateClaw({ state: 'dropping' });
+        sounds.playGrab();
       }
     };
     window.addEventListener('force_drop', forceDrop);
@@ -102,13 +107,14 @@ export const Claw = ({ isLocal }: { isLocal: boolean }) => {
         if (keys.current.a) ls.x -= speed;
         if (keys.current.d) ls.x += speed;
         
-        ls.x = THREE.MathUtils.clamp(ls.x, -4.5, 4.5);
-        ls.z = THREE.MathUtils.clamp(ls.z, -4.5, 4.5);
+        ls.x = THREE.MathUtils.clamp(ls.x, -5.5, 5.5);
+        ls.z = THREE.MathUtils.clamp(ls.z, -5.5, 5.5);
         
         if (keys.current.w || keys.current.s || keys.current.a || keys.current.d) {
           if (state.clock.elapsedTime - lastEmit.current > 0.05) { // Throttle to ~20fps
             updateClaw({ x: ls.x, z: ls.z });
             lastEmit.current = state.clock.elapsedTime;
+            sounds.playMove();
           }
         }
       }
@@ -146,7 +152,8 @@ export const Claw = ({ isLocal }: { isLocal: boolean }) => {
               ls.grabbedPrizeId = closestPrize.id;
               updateClaw({ grabbedPrizeId: closestPrize.id });
               
-              const isDrop = Math.random() < 0.20;
+              const isKidsMode = localStorage.getItem('kids_mode') === 'true';
+              const isDrop = isKidsMode ? false : (Math.random() < 0.20);
               ls.shouldDropActive = isDrop;
               if (isDrop) {
                 ls.dropTimer = 0.2 + Math.random() * 1.6;

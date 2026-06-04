@@ -5,13 +5,19 @@
 
 import { useState, useEffect } from 'react';
 import { useGameStore } from '../store';
-import { Users, Trophy, Play, Clock, Info, ListOrdered } from 'lucide-react';
+import { Users, Trophy, Play, Clock, Info, ListOrdered, Sparkles, Volume2, VolumeX, Heart, Gift } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { sounds } from '../utils/audio';
 
 export const UI = () => {
   const { connected, players, queue, activePlayer, turnEndTime, myId, join, joinQueue, gameOver, activeMachineId, switchMachine } = useGameStore();
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
   const [timeLeft, setTimeLeft] = useState(0);
+  
+  // Custom states for his daughter
+  const [kidsMode, setKidsMode] = useState(() => localStorage.getItem('kids_mode') === 'true');
+  const [muted, setMuted] = useState(() => sounds.getMuted());
 
   const DISALLOW_LIST = new Set([
     'ASS', 'CUM', 'FAG', 'FUK', 'FUQ', 'GAY', 'JEW', 'JIZ', 'KKK', 'SEX', 'TIT', 'VAG', 'WAP', 'WTF', 'WTG', 'DIK', 'COK', 'FUC', 'FUX', 'NIG', 'NGR', 'BCH', 'BIT', 'HOE', 'SLT', 'CUN', 'KYS'
@@ -71,6 +77,48 @@ export const UI = () => {
     return () => clearInterval(interval);
   }, [activePlayer, turnEndTime]);
 
+  // Listen for prize captured events and mute updates
+  useEffect(() => {
+    const handleCaptured = () => {
+      // Play victory chime!
+      sounds.playSuccess();
+
+      // Trigger beautiful multi-angle particle explosion
+      confetti({
+        particleCount: 150,
+        spread: 80,
+        origin: { y: 0.6 }
+      });
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 100,
+          angle: 60,
+          spread: 60,
+          origin: { x: 0, y: 0.8 }
+        });
+        confetti({
+          particleCount: 100,
+          angle: 120,
+          spread: 60,
+          origin: { x: 1, y: 0.8 }
+        });
+      }, 300);
+    };
+
+    const handleMuteChanged = (e: any) => {
+      setMuted(e.detail.muted);
+    };
+
+    window.addEventListener('prize_captured_confetti', handleCaptured);
+    window.addEventListener('game_mute_changed', handleMuteChanged);
+    
+    return () => {
+      window.removeEventListener('prize_captured_confetti', handleCaptured);
+      window.removeEventListener('game_mute_changed', handleMuteChanged);
+    };
+  }, []);
+
   if (!connected) {
     return <div className="absolute inset-0 flex items-center justify-center bg-black/80 text-white font-mono">Connecting to Arcade...</div>;
   }
@@ -106,6 +154,57 @@ export const UI = () => {
 
         {/* Right Panel (Consolidated) */}
         <div className="bg-white/90 backdrop-blur-md shadow-lg rounded-3xl p-5 w-80 pointer-events-auto border border-gray-100 flex flex-col max-h-[calc(100vh-200px)] animate-fade-in">
+          
+          {/* Kids Magic Settings */}
+          <div className="mb-3.5 p-3 rounded-2xl bg-pink-50/50 border border-pink-100 flex flex-col gap-2 shadow-2xs">
+            <div className="flex items-center gap-1.5 text-[11px] font-black text-pink-600 uppercase tracking-wide">
+              <Sparkles size={13} className="animate-pulse text-pink-500" />
+              <span>🧸 专属好运魔法 (For Daughter)</span>
+            </div>
+            
+            <div className="flex gap-2">
+              {/* Kids Mode Toggle */}
+              <button
+                onClick={() => {
+                  const target = !kidsMode;
+                  setKidsMode(target);
+                  localStorage.setItem('kids_mode', String(target));
+                  sounds.playToggle();
+                }}
+                className={`flex-1 py-1 px-2.5 rounded-xl border flex items-center justify-between gap-1 text-[10px] font-bold cursor-pointer transition-all select-none active:scale-[0.97] ${
+                  kidsMode
+                    ? "bg-pink-500 border-pink-400 text-white shadow-xs"
+                    : "bg-white border-gray-200 text-gray-400 hover:text-gray-600"
+                }`}
+              >
+                <div className="flex items-center gap-1 leading-none">
+                  <span>✨</span>
+                  <span>100% 必定抓中</span>
+                </div>
+                <div className={`w-5 h-3 rounded-full flex items-center p-0.5 transition-all ${kidsMode ? "bg-white justify-end" : "bg-gray-250 justify-start"}`}>
+                  <div className={`w-1.5 h-1.5 rounded-full ${kidsMode ? "bg-pink-500" : "bg-gray-400"}`} />
+                </div>
+              </button>
+              
+              {/* Sound Toggle */}
+              <button
+                onClick={() => {
+                  const currentlyMuted = sounds.toggleMute();
+                  setMuted(currentlyMuted);
+                }}
+                className={`py-1 px-2.5 rounded-xl border flex items-center gap-1 text-[10px] font-bold cursor-pointer transition-all select-none active:scale-[0.97] ${
+                  !muted
+                    ? "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+                    : "bg-gray-50 border-gray-200 text-gray-400"
+                }`}
+                title={muted ? "开启声音" : "静音"}
+              >
+                {!muted ? <Volume2 size={12} className="text-indigo-500" /> : <VolumeX size={12} />}
+                <span>{!muted ? "声音" : "静音"}</span>
+              </button>
+            </div>
+          </div>
+
           {/* Tabs */}
           <div className="flex gap-2 mb-4 bg-gray-100/50 p-1 rounded-xl">
             <button 
@@ -390,6 +489,8 @@ export const UI = () => {
           </div>
         </div>
       )}
+
+
     </div>
   );
 };
