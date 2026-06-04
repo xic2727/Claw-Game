@@ -325,7 +325,7 @@ async function startServer() {
     app.use(express.static('dist'));
   }
 
-  const PORT = 3000;
+  const PORT = 3002;
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}`);
   });
